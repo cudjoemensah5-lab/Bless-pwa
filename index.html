@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#00d4aa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BLESS">
+<title>BLESS — AI Teacher</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+  --bg: #0a0f1e;
+  --surface: #111827;
+  --card: #1a2235;
+  --border: #1e2d45;
+  --accent: #00d4aa;
+  --accent2: #f59e0b;
+  --danger: #ef4444;
+  --text: #e8f0fe;
+  --muted: #6b7fa3;
+  --glow: rgba(0,212,170,0.15);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+[data-theme="light"] {
+  --bg: #f0f4f8;
+  --surface: #ffffff;
+  --card: #e8edf5;
+  --border: #d1dae8;
+  --text: #0f172a;
+  --muted: #64748b;
+  --glow: rgba(0,212,170,0.1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  transition:background 0.3s,color 0.3s;
+}
+
+/* ── SPLASH / LOGIN ── */
+#splash{
+  position:fixed;inset:0;z-index:1000;
+  background:var(--bg);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:32px;
+  animation:fadeIn 0.5s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.splash-logo{
+  width:88px;height:88px;border-radius:28px;
+  background:linear-gradient(135deg,#00d4aa,#007a62);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-weight:800;font-size:40px;color:#fff;
+  box-shadow:0 20px 60px rgba(0,212,170,0.4);
+  margin-bottom:20px;
+  animation:logoPop 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.2s both;
+}
+@keyframes logoPop{from{transform:scale(0.5);opacity:0}to{transform:scale(1);opacity:1}}
+
+.splash-title{font-family:'Syne',sans-serif;font-weight:800;font-size:36px;letter-spacing:0.04em;color:var(--text);}
+.splash-sub{font-size:14px;color:var(--muted);margin-top:6px;margin-bottom:40px;text-align:center;}
+
+.login-card{
+  width:100%;max-width:360px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:28px 24px;
+}
+.login-card h2{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:20px;color:var(--text);}
+
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;letter-spacing:0.06em;text-transform:uppercase;}
+.field input{
+  width:100%;background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:12px 14px;color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:14px;outline:none;
+  transition:border-color 0.2s;
+}
+.field input:focus{border-color:var(--accent);}
+
+.login-btn{
+  width:100%;padding:14px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),#007a62);
+  color:#0a0f1e;font-family:'Syne',sans-serif;font-weight:800;
+  font-size:15px;border:none;cursor:pointer;margin-top:4px;
+  transition:all 0.2s;letter-spacing:0.04em;
+}
+.login-btn:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(0,212,170,0.35);}
+
+.login-footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px;}
+.login-footer span{color:var(--accent);cursor:pointer;font-weight:500;}
+
+/* ── APP SHELL ── */
+#app{display:none;flex-direction:column;height:100vh;height:100dvh;}
+#app.visible{display:flex;}
+
+/* Top Nav */
+.topnav{
+  padding:calc(var(--safe-top) + 10px) 16px 10px;
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface);
+  backdrop-filter:blur(20px);
+  position:relative;z-index:50;
+  flex-shrink:0;
+}
+.nav-logo{
+  width:38px;height:38px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),#007a62);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:#fff;
+  flex-shrink:0;
+}
+.nav-titles{flex:1;min-width:0;}
+.nav-titles h1{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--text);}
+.nav-titles p{font-size:11px;color:var(--accent);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.nav-actions{display:flex;gap:6px;align-items:center;}
+.icon-btn{
+  width:36px;height:36px;border-radius:10px;
+  border:1px solid var(--border);background:var(--card);
+  color:var(--muted);cursor:pointer;font-size:15px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;flex-shrink:0;
+}
+.icon-btn:hover,.icon-btn.active{color:var(--accent);border-color:var(--accent);}
+
+/* Tab bar */
+.tabbar{
+  display:flex;border-bottom:1px solid var(--border);
+  background:var(--surface);flex-shrink:0;
+}
+.tab{
+  flex:1;padding:12px 4px;text-align:center;font-size:11px;
+  font-weight:600;color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all 0.2s;
+  font-family:'Syne',sans-serif;letter-spacing:0.05em;
+  text-transform:uppercase;
+}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* Pages */
+.pages{flex:1;overflow:hidden;position:relative;}
+.page{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;}
+.page.active{display:flex;}
+
+/* ── TEACH PAGE ── */
+.api-bar{
+  margin:10px 12px 0;
+  background:rgba(245,158,11,0.08);
+  border:1px solid rgba(245,158,11,0.3);
+  border-radius:12px;padding:10px 14px;
+  display:flex;align-items:center;gap:8px;
+  flex-shrink:0;
+}
+.api-bar.ok{background:rgba(0,212,170,0.08);border-color:rgba(0,212,170,0.3);}
+.api-bar input{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;
+  min-width:0;
+}
+.api-bar input::placeholder{color:var(--muted);}
+.api-bar-btn{
+  padding:5px 12px;border-radius:8px;background:var(--accent2);
+  color:#0a0f1e;font-family:'Syne',sans-serif;font-weight:700;
+  font-size:11px;border:none;cursor:pointer;white-space:nowrap;
+}
+
+/* Upload area */
+.upload-area{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:32px 24px;cursor:pointer;
+}
+.upload-icon-wrap{
+  width:80px;height:80px;border-radius:24px;
+  background:var(--card);border:2px dashed var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;margin-bottom:18px;transition:all 0.3s;
+}
+.upload-area:hover .upload-icon-wrap{border-color:var(--accent);background:var(--glow);}
+.upload-area h3{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;margin-bottom:8px;}
+.upload-area p{font-size:13px;color:var(--muted);text-align:center;line-height:1.6;max-width:240px;}
+.upload-cta{
+  margin-top:20px;padding:12px 28px;border-radius:14px;
+  background:var(--accent);color:#0a0f1e;
+  font-family:'Syne',sans-serif;font-weight:800;font-size:14px;
+  border:none;cursor:pointer;transition:all 0.2s;
+}
+.upload-cta:hover{box-shadow:0 8px 24px rgba(0,212,170,0.3);}
+
+/* Slide viewer */
+.slide-view{flex:1;display:none;flex-direction:column;overflow:hidden;}
+.slide-view.active{display:flex;}
+
+.slide-canvas-wrap{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  background:#07090f;overflow:hidden;padding:16px;
+}
+#slideCanvas{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,0.5);}
+
+.slide-nav{
+  padding:12px 16px;display:flex;align-items:center;
+  justify-content:space-between;gap:10px;
+  background:var(--surface);border-top:1px solid var(--border);flex-shrink:0;
+}
+.snav-btn{
+  width:40px;height:40px;border-radius:11px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;
+}
+.snav-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+.snav-btn:disabled{opacity:0.3;cursor:not-allowed;}
+
+.teach-btn{
+  flex:1;padding:11px 16px;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),#007a62);
+  color:#0a0f1e;font-family:'Syne',sans-serif;font-weight:800;
+  font-size:13px;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:all 0.2s;
+}
+.teach-btn:disabled{opacity:0.5;cursor:not-allowed;}
+.teach-btn:not(:disabled):hover{box-shadow:0 6px 20px rgba(0,212,170,0.35);}
+
+.thumb-row{
+  height:76px;display:flex;gap:6px;padding:8px 12px;
+  overflow-x:auto;border-top:1px solid var(--border);
+  background:var(--bg);scrollbar-width:none;flex-shrink:0;
+}
+.thumb-row::-webkit-scrollbar{display:none;}
+.thumb{
+  flex-shrink:0;width:60px;height:46px;border-radius:6px;
+  border:2px solid transparent;background:var(--card);
+  cursor:pointer;overflow:hidden;position:relative;transition:all 0.2s;
+}
+.thumb.active{border-color:var(--accent);}
+.thumb canvas{width:100%;height:100%;object-fit:contain;}
+.thumb-n{position:absolute;bottom:1px;right:3px;font-size:8px;color:var(--muted);font-weight:700;}
+
+/* ── CHAT PAGE ── */
+.chat-msgs{
+  flex:1;overflow-y:auto;padding:14px 14px;
+  display:flex;flex-direction:column;gap:14px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.msg{display:flex;gap:9px;animation:slideUp 0.25s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse;}
+.mavatar{
+  width:30px;height:30px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
+}
+.msg.bless .mavatar{background:linear-gradient(135deg,var(--accent),#007a62);color:#0a0f1e;font-family:'Syne',sans-serif;}
+.msg.user .mavatar{background:var(--card);border:1px solid var(--border);color:var(--muted);}
+.mbubble{
+  max-width:78%;padding:11px 14px;border-radius:14px;
+  font-size:13.5px;line-height:1.65;
+}
+.msg.bless .mbubble{background:var(--card);border:1px solid var(--border);border-radius:4px 14px 14px 14px;}
+.msg.user .mbubble{
+  background:linear-gradient(135deg,rgba(0,212,170,0.18),rgba(0,122,98,0.18));
+  border:1px solid rgba(0,212,170,0.22);border-radius:14px 4px 14px 14px;
+}
+.mtime{font-size:10px;color:var(--muted);margin-top:4px;}
+.msg.bless .mtime{text-align:left;}
+.msg.user .mtime{text-align:right;}
+
+.typing-wrap{display:flex;gap:4px;align-items:center;padding:2px 0;}
+.tdot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:tdot 1.2s ease-in-out infinite;}
+.tdot:nth-child(2){animation-delay:0.2s;}
+.tdot:nth-child(3){animation-delay:0.4s;}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:0.4}30%{transform:translateY(-5px);opacity:1}}
+
+/* Speaking bars */
+.speak-bars{display:flex;gap:3px;align-items:center;padding:2px 0;}
+.sbar{width:3px;height:14px;background:var(--accent);border-radius:2px;animation:sbar 0.8s ease-in-out infinite;}
+.sbar:nth-child(2){animation-delay:0.1s;height:20px;}
+.sbar:nth-child(3){animation-delay:0.2s;height:26px;}
+.sbar:nth-child(4){animation-delay:0.15s;height:18px;}
+.sbar:nth-child(5){animation-delay:0.05s;height:12px;}
+@keyframes sbar{0%,100%{transform:scaleY(0.35);opacity:0.5}50%{transform:scaleY(1);opacity:1}}
+
+.chat-input-wrap{
+  padding:10px 12px calc(var(--safe-bottom) + 10px);
+  border-top:1px solid var(--border);background:var(--bg);flex-shrink:0;
+}
+.chat-row{display:flex;gap:8px;align-items:flex-end;}
+.chat-field{
+  flex:1;background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:10px 13px;
+  display:flex;align-items:center;gap:8px;transition:border-color 0.2s;
+}
+.chat-field:focus-within{border-color:rgba(0,212,170,0.4);}
+#qInput{
+  flex:1;background:none;border:none;outline:none;color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:13.5px;resize:none;
+  max-height:90px;line-height:1.5;
+}
+#qInput::placeholder{color:var(--muted);}
+.send-btn,.mic-btn{
+  width:42px;height:42px;border-radius:12px;border:none;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:17px;transition:all 0.2s;flex-shrink:0;
+}
+.send-btn{background:var(--accent);color:#0a0f1e;}
+.send-btn:hover{transform:scale(1.05);box-shadow:0 4px 16px rgba(0,212,170,0.35);}
+.send-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+.mic-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);}
+.mic-btn:hover{color:var(--accent);border-color:var(--accent);}
+.mic-btn.rec{background:rgba(239,68,68,0.12);border-color:var(--danger);color:var(--danger);animation:micpulse 1s ease-in-out infinite;}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.4)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0)}}
+
+/* ── HISTORY PAGE ── */
+.history-list{flex:1;overflow-y:auto;padding:14px 14px;display:flex;flex-direction:column;gap:10px;}
+.hist-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:14px 16px;cursor:pointer;transition:all 0.2s;
+}
+.hist-card:hover{border-color:rgba(0,212,170,0.3);}
+.hist-card h4{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:4px;}
+.hist-card p{font-size:12px;color:var(--muted);line-height:1.5;}
+.hist-meta{display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+.hist-tag{font-size:10px;padding:3px 8px;border-radius:6px;background:rgba(0,212,170,0.12);color:var(--accent);font-weight:600;}
+.hist-date{font-size:10px;color:var(--muted);}
+.hist-del{
+  width:28px;height:28px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);cursor:pointer;font-size:12px;
+  display:flex;align-items:center;justify-content:center;transition:all 0.2s;
+}
+.hist-del:hover{border-color:var(--danger);color:var(--danger);}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--muted);text-align:center;gap:12px;}
+.empty-state .eicon{font-size:40px;}
+.empty-state p{font-size:13px;line-height:1.6;}
+
+/* ── PROFILE PAGE ── */
+.profile-scroll{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:12px;}
+.profile-hero{
+  background:linear-gradient(135deg,rgba(0,212,170,0.12),rgba(0,122,98,0.08));
+  border:1px solid rgba(0,212,170,0.2);border-radius:18px;
+  padding:22px 20px;display:flex;align-items:center;gap:16px;
+}
+.profile-av{
+  width:58px;height:58px;border-radius:18px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-weight:800;font-size:24px;color:#0a0f1e;
+}
+.profile-info h3{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;}
+.profile-info p{font-size:12px;color:var(--muted);margin-top:3px;}
+
+.section-label{font-family:'Syne',sans-serif;font-weight:700;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);padding:0 2px;margin-top:4px;}
+
+.settings-group{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+.setting-row{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;
+  border-bottom:1px solid var(--border);transition:background 0.15s;
+}
+.setting-row:last-child{border-bottom:none;}
+.setting-row:hover{background:rgba(255,255,255,0.03);}
+.s-icon{font-size:18px;width:24px;text-align:center;flex-shrink:0;}
+.s-label{flex:1;}
+.s-label h4{font-size:14px;font-weight:500;color:var(--text);}
+.s-label p{font-size:11px;color:var(--muted);margin-top:2px;}
+.toggle{
+  width:44px;height:26px;border-radius:13px;background:var(--border);
+  position:relative;cursor:pointer;transition:background 0.25s;flex-shrink:0;border:none;
+}
+.toggle.on{background:var(--accent);}
+.toggle::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:20px;height:20px;border-radius:50%;background:#fff;
+  transition:transform 0.25s;
+}
+.toggle.on::after{transform:translateX(18px);}
+
+.api-setting{padding:14px 16px;border-bottom:1px solid var(--border);}
+.api-setting h4{font-size:14px;font-weight:500;margin-bottom:8px;color:var(--text);}
+.api-input-row{display:flex;gap:8px;}
+.api-input-row input{
+  flex:1;background:var(--bg);border:1px solid var(--border);
+  border-radius:10px;padding:9px 12px;color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:12px;outline:none;
+  transition:border-color 0.2s;
+}
+.api-input-row input:focus{border-color:var(--accent);}
+.api-input-row button{
+  padding:9px 14px;border-radius:10px;background:var(--accent);
+  color:#0a0f1e;font-family:'Syne',sans-serif;font-weight:700;
+  font-size:12px;border:none;cursor:pointer;white-space:nowrap;
+}
+
+.logout-btn{
+  width:100%;padding:14px;border-radius:14px;
+  border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.07);
+  color:var(--danger);font-family:'Syne',sans-serif;font-weight:700;
+  font-size:14px;cursor:pointer;transition:all 0.2s;margin-top:4px;
+}
+.logout-btn:hover{background:rgba(239,68,68,0.15);}
+
+/* Stats */
+.stats-row{display:flex;gap:8px;}
+.stat-card{
+  flex:1;background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:14px 12px;text-align:center;
+}
+.stat-card .sv{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;color:var(--accent);}
+.stat-card .sl{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:calc(var(--safe-bottom) + 80px);left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:var(--card);border:1px solid var(--border);
+  padding:10px 20px;border-radius:12px;font-size:13px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);transition:all 0.3s;
+  opacity:0;pointer-events:none;z-index:999;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* Scrollbars */
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+input[type=file]{display:none;}
+
+/* Bottom nav for mobile */
+.bottom-nav{
+  display:flex;border-top:1px solid var(--border);
+  background:var(--surface);flex-shrink:0;
+  padding-bottom:var(--safe-bottom);
+}
+.bnav-item{
+  flex:1;padding:10px 4px 8px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;transition:all 0.2s;border:none;background:transparent;
+}
+.bnav-item .bi{font-size:20px;}
+.bnav-item .bl{font-size:9px;font-weight:700;font-family:'Syne',sans-serif;letter-spacing:0.08em;color:var(--muted);text-transform:uppercase;}
+.bnav-item.active .bl{color:var(--accent);}
+.bnav-item.active .bi{filter:drop-shadow(0 0 6px var(--accent));}
+
+/* Notes download */
+.notes-fab{
+  position:absolute;bottom:80px;right:16px;
+  width:48px;height:48px;border-radius:50%;
+  background:var(--accent2);color:#0a0f1e;
+  border:none;cursor:pointer;font-size:20px;
+  box-shadow:0 4px 20px rgba(245,158,11,0.4);
+  display:none;align-items:center;justify-content:center;
+  transition:all 0.2s;z-index:10;
+}
+.notes-fab:hover{transform:scale(1.08);}
+.notes-fab.show{display:flex;}
+</style>
+</head>
+<body>
+
+<!-- SPLASH / LOGIN -->
+<div id="splash">
+  <div class="splash-logo">B</div>
+  <div class="splash-title">BLESS</div>
+  <div class="splash-sub">Your Personal AI Lecturer</div>
+
+  <div class="login-card" id="loginCard">
+    <h2>👋 Welcome back</h2>
+    <div class="field">
+      <label>Your Name</label>
+      <input type="text" id="loginName" placeholder="e.g. Kofi Mensah" autocomplete="name">
+    </div>
+    <div class="field">
+      <label>Student ID <span style="color:var(--muted);font-size:10px">(optional)</span></label>
+      <input type="text" id="loginId" placeholder="e.g. UPS/BA/22/0001">
+    </div>
+    <div class="field">
+      <label>Anthropic API Key</label>
+      <input type="password" id="loginKey" placeholder="sk-ant-api03-...">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Start Learning →</button>
+    <div class="login-footer">Your data stays on your device only.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- Top nav -->
+  <div class="topnav">
+    <div class="nav-logo">B</div>
+    <div class="nav-titles">
+      <h1>BLESS</h1>
+      <p id="navSub">AI Teaching Assistant</p>
+    </div>
+    <div class="nav-actions">
+      <button class="icon-btn" id="voiceBtn" title="Toggle voice" onclick="toggleVoice()">🔊</button>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme" onclick="toggleTheme()">🌙</button>
+    </div>
+  </div>
+
+  <!-- Pages -->
+  <div class="pages">
+
+    <!-- ① TEACH -->
+    <div class="page active" id="pageTeach">
+      <div class="api-bar" id="apiBar">
+        <span style="font-size:12px;color:var(--accent2);white-space:nowrap">🔑</span>
+        <input type="password" id="apiBarInput" placeholder="Paste Anthropic API key...">
+        <button class="api-bar-btn" onclick="saveApiFromBar()">Connect</button>
+      </div>
+
+      <!-- Upload -->
+      <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileIn').click()">
+        <div class="upload-icon-wrap">📂</div>
+        <h3>Upload Slides</h3>
+        <p>Drop your PDF course slides and BLESS will teach each one with voice</p>
+        <button class="upload-cta" onclick="event.stopPropagation();document.getElementById('fileIn').click()">Choose PDF</button>
+        <input type="file" id="fileIn" accept=".pdf" onchange="loadPDF(event)">
+      </div>
+
+      <!-- Slide viewer -->
+      <div class="slide-view" id="slideView">
+        <div class="slide-canvas-wrap">
+          <canvas id="slideCanvas"></canvas>
+        </div>
+        <div class="slide-nav">
+          <button class="snav-btn" id="prevBtn" onclick="goSlide(-1)" disabled>‹</button>
+          <button class="teach-btn" id="teachBtn" onclick="teachSlide()">🎙️ Teach This Slide</button>
+          <button class="snav-btn" id="nextBtn" onclick="goSlide(1)">›</button>
+        </div>
+        <div class="thumb-row" id="thumbRow"></div>
+      </div>
+
+      <!-- Download notes FAB -->
+      <button class="notes-fab" id="notesFab" title="Download lecture notes" onclick="downloadNotes()">📥</button>
+    </div>
+
+    <!-- ② CHAT -->
+    <div class="page" id="pageChat">
+      <div class="chat-msgs" id="chatMsgs">
+        <div style="text-align:center;padding:20px 16px;color:var(--muted);font-size:13px;line-height:1.7">
+          <div style="font-family:'Syne',sans-serif;font-size:16px;color:var(--accent);font-weight:700;margin-bottom:6px">Ask BLESS Anything 💬</div>
+          Upload slides on the Teach tab first, then ask me anything about the content!
+        </div>
+      </div>
+      <div class="chat-input-wrap">
+        <div class="chat-row">
+          <button class="mic-btn" id="micBtn" onclick="toggleMic()">🎤</button>
+          <div class="chat-field">
+            <textarea id="qInput" placeholder="Ask a question..." rows="1"
+              onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+          </div>
+          <button class="send-btn" id="sendBtn" onclick="sendQ()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ HISTORY -->
+    <div class="page" id="pageHistory">
+      <div class="history-list" id="histList"></div>
+    </div>
+
+    <!-- ④ PROFILE -->
+    <div class="page" id="pageProfile">
+      <div class="profile-scroll">
+        <div class="profile-hero">
+          <div class="profile-av" id="profAv">?</div>
+          <div class="profile-info">
+            <h3 id="profName">Student</h3>
+            <p id="profId">No ID set</p>
+            <p style="font-size:11px;color:var(--accent);margin-top:4px">🎓 BLESS Learner</p>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card"><div class="sv" id="statSessions">0</div><div class="sl">Sessions</div></div>
+          <div class="stat-card"><div class="sv" id="statSlides">0</div><div class="sl">Slides Taught</div></div>
+          <div class="stat-card"><div class="sv" id="statMsgs">0</div><div class="sl">Questions</div></div>
+        </div>
+
+        <div class="section-label">Settings</div>
+        <div class="settings-group">
+          <div class="api-setting">
+            <h4>🔑 Anthropic API Key</h4>
+            <div class="api-input-row">
+              <input type="password" id="profApiInput" placeholder="sk-ant-api03-...">
+              <button onclick="saveApiFromProfile()">Save</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="s-icon">🔊</span>
+            <div class="s-label"><h4>Voice Narration</h4><p>BLESS speaks slide explanations aloud</p></div>
+            <button class="toggle on" id="voiceToggle" onclick="toggleVoice()"></button>
+          </div>
+          <div class="setting-row">
+            <span class="s-icon">🌙</span>
+            <div class="s-label"><h4>Dark Mode</h4><p>Easy on the eyes at night</p></div>
+            <button class="toggle on" id="themeToggle" onclick="toggleTheme()"></button>
+          </div>
+          <div class="setting-row" style="cursor:pointer" onclick="clearHistory()">
+            <span class="s-icon">🗑️</span>
+            <div class="s-label"><h4>Clear Chat History</h4><p>Remove all saved sessions</p></div>
+            <span style="color:var(--muted);font-size:18px">›</span>
+          </div>
+        </div>
+
+        <button class="logout-btn" onclick="logout()">Sign Out</button>
+      </div>
+    </div>
+
+  </div><!-- /pages -->
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav">
+    <button class="bnav-item active" onclick="switchTab('teach',0)"><span class="bi">📖</span><span class="bl">Teach</span></button>
+    <button class="bnav-item" onclick="switchTab('chat',1)"><span class="bi">💬</span><span class="bl">Chat</span></button>
+    <button class="bnav-item" onclick="switchTab('history',2)"><span class="bi">🕐</span><span class="bl">History</span></button>
+    <button class="bnav-item" onclick="switchTab('profile',3)"><span class="bi">👤</span><span class="bl">Profile</span></button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ── STATE ──
+let state = {
+  user: null,       // {name, id, apiKey}
+  apiKey: '',
+  voiceOn: true,
+  darkMode: true,
+  pdfDoc: null,
+  currentPage: 1,
+  totalPages: 0,
+  slideTexts: {},
+  chatHistory: [],
+  lectureNotes: [],
+  stats: {sessions:0, slides:0, msgs:0}
+};
+
+// ── STORAGE ──
+function save(key, val){ try{ localStorage.setItem('bless_'+key, JSON.stringify(val)); }catch(e){} }
+function load(key, def=null){ try{ const v=localStorage.getItem('bless_'+key); return v?JSON.parse(v):def; }catch(e){return def;} }
+
+// ── BOOT ──
+window.addEventListener('DOMContentLoaded', ()=>{
+  const user = load('user');
+  if(user){
+    state.user = user;
+    state.apiKey = user.apiKey || '';
+    launchApp();
+  }
+  const dark = load('darkMode', true);
+  state.darkMode = dark;
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  updateThemeBtn();
+
+  const voice = load('voiceOn', true);
+  state.voiceOn = voice;
+  updateVoiceBtn();
+
+  state.stats = load('stats', {sessions:0,slides:0,msgs:0});
+
+  // Register service worker
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+});
+
+// ── AUTH ──
+function doLogin(){
+  const name = document.getElementById('loginName').value.trim();
+  const id = document.getElementById('loginId').value.trim();
+  const key = document.getElementById('loginKey').value.trim();
+  if(!name){ showToast('❌ Please enter your name'); return; }
+  if(key && !key.startsWith('sk-ant-')){ showToast('❌ Invalid API key format'); return; }
+  state.user = {name, id: id||'No ID', apiKey: key};
+  state.apiKey = key;
+  save('user', state.user);
+  launchApp();
+}
+
+function launchApp(){
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  renderProfile();
+  renderHistory();
+  updateApiBar();
+  state.stats.sessions++;
+  save('stats', state.stats);
+  updateStats();
+}
+
+function logout(){
+  if(!confirm('Sign out?')) return;
+  save('user', null);
+  location.reload();
+}
+
+// ── TABS ──
+const pages = ['pageTeach','pageChat','pageHistory','pageProfile'];
+function switchTab(name, idx){
+  pages.forEach(p => document.getElementById(p).classList.remove('active'));
+  document.getElementById('page'+name.charAt(0).toUpperCase()+name.slice(1)).classList.add('active');
+  document.querySelectorAll('.bnav-item').forEach((b,i)=>b.classList.toggle('active', i===idx));
+  document.getElementById('navSub').textContent =
+    ['AI Teaching Assistant','Ask Me Anything','Chat History','Your Profile'][idx];
+  if(name==='history') renderHistory();
+}
+
+// ── API KEY ──
+function saveApiFromBar(){
+  const v = document.getElementById('apiBarInput').value.trim();
+  if(!v.startsWith('sk-ant-')){ showToast('❌ Invalid key'); return; }
+  state.apiKey = v;
+  if(state.user){ state.user.apiKey = v; save('user', state.user); }
+  updateApiBar();
+  showToast('✅ API Key connected!');
+}
+function saveApiFromProfile(){
+  const v = document.getElementById('profApiInput').value.trim();
+  if(!v.startsWith('sk-ant-')){ showToast('❌ Invalid key'); return; }
+  state.apiKey = v;
+  if(state.user){ state.user.apiKey = v; save('user', state.user); }
+  updateApiBar();
+  showToast('✅ API Key saved!');
+}
+function updateApiBar(){
+  const bar = document.getElementById('apiBar');
+  if(state.apiKey){
+    bar.classList.add('ok');
+    bar.innerHTML = `<span style="font-size:12px;color:var(--accent)">✅ API Key connected</span>
+      <button class="api-bar-btn" style="background:var(--card);color:var(--muted);border:1px solid var(--border);font-size:11px;padding:4px 10px;border-radius:8px;cursor:pointer" onclick="resetApiKey()">Change</button>`;
+  }
+}
+function resetApiKey(){
+  state.apiKey = '';
+  document.getElementById('apiBar').classList.remove('ok');
+  document.getElementById('apiBar').innerHTML = `
+    <span style="font-size:12px;color:var(--accent2);white-space:nowrap">🔑</span>
+    <input type="password" id="apiBarInput" placeholder="Paste Anthropic API key...">
+    <button class="api-bar-btn" onclick="saveApiFromBar()">Connect</button>`;
+}
+
+// ── PDF LOAD ──
+async function loadPDF(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  showToast('📖 Loading slides...');
+  try{
+    const buf = await file.arrayBuffer();
+    state.pdfDoc = await pdfjsLib.getDocument({data:buf}).promise;
+    state.totalPages = state.pdfDoc.numPages;
+    state.currentPage = 1;
+    state.slideTexts = {};
+    state.lectureNotes = [];
+
+    document.getElementById('uploadArea').style.display = 'none';
+    document.getElementById('slideView').classList.add('active');
+    document.getElementById('notesFab').classList.add('show');
+
+    await renderPage(1);
+    buildThumbs();
+    extractAllText();
+
+    addBlessMsg(`📚 Loaded **${file.name}** — ${state.totalPages} slides! Click **Teach This Slide** to hear me explain each one, or switch to Chat to ask questions.`);
+    showToast(`✅ ${state.totalPages} slides loaded!`);
+  }catch(err){
+    showToast('❌ Could not load PDF');
+    console.error(err);
+  }
+}
+
+async function renderPage(n){
+  state.currentPage = n;
+  const page = await state.pdfDoc.getPage(n);
+  const canvas = document.getElementById('slideCanvas');
+  const wrap = canvas.parentElement;
+  const scale = Math.min((wrap.clientWidth-32)/page.getViewport({scale:1}).width,
+                         (wrap.clientHeight-32)/page.getViewport({scale:1}).height);
+  const vp = page.getViewport({scale});
+  canvas.width = vp.width; canvas.height = vp.height;
+  await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+
+  document.getElementById('prevBtn').disabled = n<=1;
+  document.getElementById('nextBtn').disabled = n>=state.totalPages;
+  document.querySelectorAll('.thumb').forEach((t,i)=>t.classList.toggle('active',i+1===n));
+}
+
+async function buildThumbs(){
+  const row = document.getElementById('thumbRow');
+  row.innerHTML = '';
+  for(let i=1;i<=state.totalPages;i++){
+    const div = document.createElement('div');
+    div.className = 'thumb'+(i===1?' active':'');
+    div.onclick = ()=>{ goToSlide(i); stopSpeech(); };
+    const c = document.createElement('canvas');
+    const n = document.createElement('span');
+    n.className='thumb-n'; n.textContent=i;
+    div.appendChild(c); div.appendChild(n);
+    row.appendChild(div);
+    const page = await state.pdfDoc.getPage(i);
+    const vp = page.getViewport({scale:0.14});
+    c.width=vp.width; c.height=vp.height;
+    page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+  }
+}
+
+async function extractAllText(){
+  for(let i=1;i<=state.totalPages;i++){
+    const page = await state.pdfDoc.getPage(i);
+    const tc = await page.getTextContent();
+    state.slideTexts[i] = tc.items.map(it=>it.str).join(' ').trim();
+  }
+}
+
+function goSlide(dir){ goToSlide(state.currentPage+dir); stopSpeech(); }
+function goToSlide(n){
+  if(n>=1&&n<=state.totalPages) renderPage(n);
+}
+
+// ── TEACH ──
+async function teachSlide(){
+  if(!state.pdfDoc){ showToast('Upload slides first!'); return; }
+  if(!state.apiKey){ showToast('⚠️ Add API key first'); switchTab('profile',3); return; }
+
+  const btn = document.getElementById('teachBtn');
+  btn.disabled = true; btn.textContent = '⏳ Teaching...';
+
+  const n = state.currentPage;
+  const text = state.slideTexts[n] || '[image/diagram slide]';
+
+  const typingId = addBlessMsg(null, true);
+
+  try{
+    const prompt = `You are BLESS, an enthusiastic and knowledgeable university lecturer teaching Slide ${n} of ${state.totalPages}.
+
+Slide content:
+"""
+${text}
+"""
+
+Teach this slide engagingly as if speaking directly to students. Explain key concepts clearly, give examples, connect ideas. Keep it to 3–4 paragraphs. Start with "Alright everyone, let's look at slide ${n}..."`;
+
+    const reply = await callAPI(prompt);
+    removeMsg(typingId);
+    addBlessMsg(reply);
+    if(state.voiceOn) speak(reply);
+
+    // Save to notes
+    state.lectureNotes.push({slide:n, text:reply, time:new Date().toLocaleString()});
+
+    // Save to history
+    saveHistory({
+      title: `Slide ${n} — ${new Date().toLocaleDateString()}`,
+      preview: reply.substring(0,120)+'...',
+      messages: [{role:'assistant',content:reply}],
+      time: Date.now()
+    });
+
+    state.stats.slides++;
+    save('stats', state.stats);
+
+  }catch(err){
+    removeMsg(typingId);
+    addBlessMsg('⚠️ Error: '+err.message);
+  }
+
+  btn.disabled=false; btn.innerHTML='🎙️ Teach This Slide';
+}
+
+// ── CHAT Q&A ──
+async function sendQ(){
+  const inp = document.getElementById('qInput');
+  const q = inp.value.trim();
+  if(!q) return;
+  if(!state.apiKey){ showToast('⚠️ Add API key in Profile'); return; }
+
+  inp.value=''; autoGrow(inp);
+  addUserMsg(q);
+  state.chatHistory.push({role:'user',content:q});
+
+  document.getElementById('sendBtn').disabled=true;
+  const typingId = addBlessMsg(null, true);
+
+  try{
+    const ctx = state.pdfDoc
+      ? `Student is on Slide ${state.currentPage} of ${state.totalPages}. Slide content: "${state.slideTexts[state.currentPage]||'[image]'}"\n\n`
+      : '';
+    const sys = `You are BLESS, a warm, knowledgeable university lecturer. ${ctx}Answer clearly and encouragingly. 2–3 paragraphs max.`;
+    const msgs = state.chatHistory.slice(-12);
+    const reply = await callAPI(null, sys, msgs);
+    removeMsg(typingId);
+    addBlessMsg(reply);
+    state.chatHistory.push({role:'assistant',content:reply});
+    if(state.voiceOn) speak(reply);
+
+    state.stats.msgs++;
+    save('stats', state.stats);
+
+    // Auto-save session
+    saveHistory({
+      title:`Chat — ${new Date().toLocaleDateString()}`,
+      preview:q.substring(0,100),
+      messages:[...state.chatHistory.slice(-6)],
+      time:Date.now()
+    });
+
+  }catch(err){
+    removeMsg(typingId);
+    addBlessMsg('⚠️ Error: '+err.message);
+  }
+
+  document.getElementById('sendBtn').disabled=false;
+}
+
+// ── API ──
+async function callAPI(singlePrompt, sys, msgs){
+  const body = {model:'claude-sonnet-4-5', max_tokens:1000};
+  if(sys){
+    body.system = sys;
+    body.messages = (msgs&&msgs.length) ? msgs : [{role:'user',content:singlePrompt||'Hello'}];
+  } else {
+    body.messages = [{role:'user',content:singlePrompt}];
+  }
+  let res;
+  try{
+    res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':state.apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify(body)
+    });
+  }catch(e){ throw new Error('Network error — make sure this is hosted online (not opened as a local file)'); }
+  const data = await res.json();
+  if(!res.ok) throw new Error(data?.error?.message||'HTTP '+res.status);
+  return data.content.map(b=>b.text||'').join('');
+}
+
+// ── SPEECH ──
+let currentUtterance = null;
+function speak(text){
+  stopSpeech();
+  if(!state.voiceOn) return;
+  const clean = text.replace(/[*_#`]/g,'').replace(/\n+/g,' ');
+  const utt = new SpeechSynthesisUtterance(clean);
+  const voices = speechSynthesis.getVoices();
+  const v = voices.find(v=>v.name.includes('Google')&&v.lang==='en-US')||voices.find(v=>v.lang==='en-US')||voices[0];
+  if(v) utt.voice=v;
+  utt.rate=0.92; utt.pitch=1.05; utt.volume=1;
+  currentUtterance=utt;
+  speechSynthesis.speak(utt);
+}
+function stopSpeech(){ speechSynthesis.cancel(); currentUtterance=null; }
+speechSynthesis.onvoiceschanged = ()=>speechSynthesis.getVoices();
+
+function toggleVoice(){
+  state.voiceOn = !state.voiceOn;
+  save('voiceOn', state.voiceOn);
+  if(!state.voiceOn) stopSpeech();
+  updateVoiceBtn();
+  showToast(state.voiceOn?'🔊 Voice on':'🔇 Voice off');
+}
+function updateVoiceBtn(){
+  document.getElementById('voiceBtn').textContent = state.voiceOn?'🔊':'🔇';
+  const t = document.getElementById('voiceToggle');
+  if(t) t.classList.toggle('on', state.voiceOn);
+}
+
+// ── THEME ──
+function toggleTheme(){
+  state.darkMode = !state.darkMode;
+  save('darkMode', state.darkMode);
+  document.documentElement.setAttribute('data-theme', state.darkMode?'dark':'light');
+  updateThemeBtn();
+}
+function updateThemeBtn(){
+  document.getElementById('themeBtn').textContent = state.darkMode?'🌙':'☀️';
+  const t = document.getElementById('themeToggle');
+  if(t) t.classList.toggle('on', state.darkMode);
+}
+
+// ── HISTORY ──
+function saveHistory(session){
+  let hist = load('history',[]);
+  // Update if same day title
+  const idx = hist.findIndex(h=>h.title===session.title);
+  if(idx>-1) hist[idx]=session;
+  else hist.unshift(session);
+  if(hist.length>50) hist=hist.slice(0,50);
+  save('history', hist);
+}
+function renderHistory(){
+  const list = document.getElementById('histList');
+  const hist = load('history',[]);
+  if(!hist.length){
+    list.innerHTML=`<div class="empty-state"><div class="eicon">📭</div><p>No sessions yet.<br>Start learning and your history will appear here.</p></div>`;
+    return;
+  }
+  list.innerHTML = hist.map((h,i)=>`
+    <div class="hist-card" onclick="loadSession(${i})">
+      <h4>${h.title}</h4>
+      <p>${h.preview}</p>
+      <div class="hist-meta">
+        <span class="hist-tag">${h.messages?.length||0} messages</span>
+        <span class="hist-date">${new Date(h.time).toLocaleDateString()}</span>
+        <button class="hist-del" onclick="event.stopPropagation();deleteSession(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+function loadSession(i){
+  const hist = load('history',[]);
+  const s = hist[i];
+  if(!s) return;
+  state.chatHistory = s.messages || [];
+  const msgs = document.getElementById('chatMsgs');
+  msgs.innerHTML='';
+  state.chatHistory.forEach(m=>{
+    if(m.role==='user') addUserMsg(m.content);
+    else addBlessMsg(m.content);
+  });
+  switchTab('chat',1);
+  showToast('📂 Session loaded');
+}
+function deleteSession(i){
+  let hist = load('history',[]);
+  hist.splice(i,1);
+  save('history',hist);
+  renderHistory();
+}
+function clearHistory(){
+  if(!confirm('Clear all history?')) return;
+  save('history',[]);
+  renderHistory();
+  showToast('🗑️ History cleared');
+}
+
+// ── PROFILE ──
+function renderProfile(){
+  if(!state.user) return;
+  const av = state.user.name.charAt(0).toUpperCase();
+  document.getElementById('profAv').textContent = av;
+  document.getElementById('profName').textContent = state.user.name;
+  document.getElementById('profId').textContent = state.user.id||'No ID';
+  if(state.user.apiKey) document.getElementById('profApiInput').value = state.user.apiKey;
+  updateStats();
+}
+function updateStats(){
+  const s = state.stats;
+  document.getElementById('statSessions').textContent = s.sessions||0;
+  document.getElementById('statSlides').textContent = s.slides||0;
+  document.getElementById('statMsgs').textContent = s.msgs||0;
+}
+
+// ── NOTES DOWNLOAD ──
+function downloadNotes(){
+  if(!state.lectureNotes.length){ showToast('No notes yet — teach some slides first!'); return; }
+  let content = `BLESS LECTURE NOTES\nStudent: ${state.user?.name||'Unknown'}\nDate: ${new Date().toLocaleString()}\n${'='.repeat(50)}\n\n`;
+  state.lectureNotes.forEach(n=>{
+    content += `SLIDE ${n.slide} — ${n.time}\n${'-'.repeat(40)}\n${n.text}\n\n`;
+  });
+  const blob = new Blob([content],{type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `BLESS_Notes_${new Date().toLocaleDateString().replace(/\//g,'-')}.txt`;
+  a.click();
+  showToast('📥 Notes downloaded!');
+}
+
+// ── UI HELPERS ──
+let msgIdCounter = 0;
+function addBlessMsg(text, isTyping=false){
+  const id = 'msg-'+(++msgIdCounter);
+  const msgs = document.getElementById('chatMsgs');
+  const div = document.createElement('div');
+  div.className='msg bless'; div.id=id;
+  if(isTyping){
+    div.innerHTML=`<div class="mavatar">B</div><div class="mbubble"><div class="typing-wrap"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div></div>`;
+  } else {
+    const html = (text||'').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    div.innerHTML=`<div class="mavatar">B</div><div><div class="mbubble">${html}</div><div class="mtime">${getTime()}</div></div>`;
+  }
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  return id;
+}
+function addUserMsg(text){
+  const msgs = document.getElementById('chatMsgs');
+  const div = document.createElement('div');
+  div.className='msg user';
+  div.innerHTML=`<div class="mavatar">👤</div><div><div class="mbubble">${text}</div><div class="mtime">${getTime()}</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+function removeMsg(id){ document.getElementById(id)?.remove(); }
+function getTime(){ return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function autoGrow(el){ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
+function handleKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendQ();} }
+
+// ── MIC ──
+let recognition=null, isRec=false;
+function toggleMic(){
+  if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window)){
+    showToast('❌ Voice input needs Chrome');return;
+  }
+  if(isRec){recognition?.stop();return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();
+  recognition.lang='en-US'; recognition.continuous=false; recognition.interimResults=false;
+  recognition.onstart=()=>{isRec=true;document.getElementById('micBtn').classList.add('rec');showToast('🎤 Listening...');};
+  recognition.onresult=e=>{document.getElementById('qInput').value=e.results[0][0].transcript;autoGrow(document.getElementById('qInput'));};
+  recognition.onend=()=>{isRec=false;document.getElementById('micBtn').classList.remove('rec');};
+  recognition.onerror=()=>{isRec=false;document.getElementById('micBtn').classList.remove('rec');showToast('❌ Could not capture voice');};
+  recognition.start();
+}
+
+// ── TOAST ──
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ── DRAG & DROP ──
+const ua=document.getElementById('uploadArea');
+ua.addEventListener('dragover',e=>{e.preventDefault();ua.style.background='var(--glow)';});
+ua.addEventListener('dragleave',()=>ua.style.background='');
+ua.addEventListener('drop',e=>{
+  e.preventDefault(); ua.style.background='';
+  const f=e.dataTransfer.files[0];
+  if(f?.type==='application/pdf') loadPDF({target:{files:[f]}});
+  else showToast('❌ Drop a PDF file');
+});
+</script>
+</body>
+</html>
